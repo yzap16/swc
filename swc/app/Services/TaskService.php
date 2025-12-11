@@ -23,6 +23,8 @@ final class TaskService
             $taskDTO = $this->taskRepository->updateAttachment((string)$taskDTO->task->id, $file, false);
         }
 
+        $this->sendTaskCreatedNotification($taskDTO);
+
         return $taskDTO;
     }
 
@@ -85,6 +87,29 @@ final class TaskService
         
         if (!$taskDTO || $taskDTO->task->user_id !== $userId) {
             throw new AuthorizationException('Вы не можете проводить операции с этой задачей');
+        }
+    }
+
+    private function sendTaskCreatedNotification(TaskResponseDTO $taskDTO): void
+    {
+        try {
+            $user = User::find($taskDTO->task->user_id);
+            
+            if ($user && $user->email) {
+                
+                $user->notify(new TaskCreatedNotification($taskDTO));
+                
+                \Log::info('Отправлено уведомление пользователю', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'task_id' => $taskDTO->task->id,
+                ]);
+            }
+        } catch (\Exception $e) {
+            \Log::error('Ошибка при отправке уведомления: ' . $e->getMessage(), [
+                'task_id' => $taskDTO->task->id,
+                'user_id' => $taskDTO->task->user_id,
+            ]);
         }
     }
 }
