@@ -1,0 +1,40 @@
+server {
+	server_name	swc.loc;
+	root	/var/www/vhosts/public;
+	index	index.php;
+
+	add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-XSS-Protection "1; mode=block";
+    add_header X-Content-Type-Options "nosniff";
+
+	location / {
+		try_files $uri $uri/ /index.php?$args;
+	}
+	
+	location ~ \.php$ {
+		include snippets/fastcgi-php.conf;
+	
+		# With php-fpm (or other unix sockets):
+		fastcgi_pass php-fpm:9000;
+	}
+
+	error_log /var/log/nginx/swc_error.log;
+	access_log /var/log/nginx/swc_access.log;
+
+	charset utf-8;
+
+    #location / {
+    #    try_files $uri $uri/ /index.php?$query_string;
+    #}
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+	location ~ /\.(?!well-known).* {
+        deny all;
+    }
+
+}
+

@@ -1,0 +1,37 @@
+version: '3.9'
+
+services:
+  nginx:
+    container_name: nginx_swc
+    image: nginx
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./nginx:/etc/nginx
+      - ../swc:/var/www/vhosts
+
+  php-fpm:
+    container_name: php_fpm_swc
+    build:
+      context: .
+      dockerfile: ./php-fpm/Dockerfile
+    ports:
+      - 9000:9000
+      - 8080:8080
+    working_dir: /var/www/vhosts
+    volumes:
+      - ../swc:/var/www/vhosts
+
+  mysql:
+    container_name: mysql_swc
+    image: mysql
+    environment:
+      - MYSQL_ALLOW_EMPTY_PASSWORD=1
+    ports:
+      - 3306:3306
+    volumes:
+      - swc:/var/lib/mysql
+
+volumes:
+  swc:
